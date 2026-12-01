@@ -1,0 +1,96 @@
+# Wemos D1 Mini (ESP8266). Pinbelegung der Lochrasterplatine (gemeinsamer Steckplatz Lolin32 Lite / D1 Mini):
+# 1-Wire D2 = GPIO4, Ultraschall Trigger D1 = GPIO5, Echo D5 = GPIO14, Relais Auf D6 = GPIO12 / Zu D7 = GPIO13 (noch nicht genutzt)
+esp8266:
+  board: d1_mini
+  # Einstellungen (Numbers mit restore_value) überstehen sonst keinen Stromausfall; geschrieben wird nur bei Änderung,
+  # selten geänderte Einstellungen sind für den Flash unkritisch (entschieden 21.11.2026)
+  restore_from_flash: true
+
+esphome:
+  name: signallicht
+  # ESP8266 mit 160 statt 80 MHz
+  platformio_options:
+    board_build.f_cpu: 160000000L
+   
+# Enable logging
+logger:
+
+wifi:
+  networks:
+  - ssid: !secret GKssid
+    password: !secret GKpassword
+  - ssid: !secret BGssid
+    password: !secret BGpassword
+  - ssid: !secret SSssid
+    password: !secret SSpassword
+  ap:
+    ssid: !secret FBssid
+    password: !secret FBpassword
+
+  # Enable fallback hotspot (captive portal) in case wifi connection fails
+captive_portal:
+
+ota:
+  - platform: esphome
+
+# Enable Home Assistant API
+api:
+  reboot_timeout: 60min  # Neustart, wenn HA 60 min nicht verbunden ist; 0s = nie
+
+time:
+  - platform: homeassistant
+    id: ha_time
+    
+    
+status_led:
+  pin:
+    number: GPIO2
+    inverted: true    
+    
+light:
+  # Gesamte Kette – nur intern, Basis für die Einzel-LEDs
+  - platform: neopixelbus
+    id: kette
+    internal: true
+    type: GRB
+    variant: WS2812
+    pin: D6
+    num_leds: 5
+    restore_mode: ALWAYS_OFF
+
+  # Je LED eine eigene Lampe in HA (Farbe + Helligkeit)
+  - platform: partition
+    name: "LED 1"
+    restore_mode: RESTORE_DEFAULT_OFF
+    segments:
+      - id: kette
+        from: 0
+        to: 0
+  - platform: partition
+    name: "LED 2"
+    restore_mode: RESTORE_DEFAULT_OFF
+    segments:
+      - id: kette
+        from: 1
+        to: 1
+  - platform: partition
+    name: "LED 3"
+    restore_mode: RESTORE_DEFAULT_OFF
+    segments:
+      - id: kette
+        from: 2
+        to: 2
+  - platform: partition
+    name: "LED 4"
+    restore_mode: RESTORE_DEFAULT_OFF
+    segments:
+      - id: kette
+        from: 3
+        to: 3
+  - platform: partition
+    name: "LED 5"
+    restore_mode: RESTORE_DEFAULT_OFF
+    segments:
+      - id: kette
+        from: 4
+        to: 4
